@@ -118,8 +118,8 @@ or `bazel run @execlog_diff//:differ --jvm_flag=-Xmx4g -- ...`.
 
 The log format is defined by [`proto/spawn.proto`](proto/spawn.proto), a copy
 of Bazel's `src/main/protobuf/spawn.proto` at commit `475305611a` (Bazel 9.3).
-Developed against Bazel 9.3.3. CI runs an end-to-end test against the latest
-8.x and 9.x releases.
+The end-to-end test passes with Bazel 8.9.0 and 9.3.3; CI runs it against the
+latest 8.x and 9.x releases.
 
 ## Building from source
 
