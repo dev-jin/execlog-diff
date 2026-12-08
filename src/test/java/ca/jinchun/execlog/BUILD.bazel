@@ -1,0 +1,31 @@
+load("@rules_java//java:java_test.bzl", "java_test")
+
+java_test(
+    name = "ExecLogDifferTest",
+    size = "small",
+    srcs = ["ExecLogDifferTest.java"],
+    # zstd-jni loads a native library.
+    jvm_flags = ["--enable-native-access=ALL-UNNAMED"],
+    test_class = "ca.jinchun.execlog.ExecLogDifferTest",
+    deps = [
+        "//proto:spawn_java_proto",
+        "//src/main/java/ca/jinchun/execlog:differ",
+        "@maven//:com_github_luben_zstd_jni",
+        "@maven//:com_google_guava_guava",
+        "@maven//:com_google_truth_truth",
+        "@maven//:junit_junit",
+        "@protobuf//java/core",
+    ],
+)
+
+java_test(
+    name = "DifferOptionsTest",
+    size = "small",
+    srcs = ["DifferOptionsTest.java"],
+    test_class = "ca.jinchun.execlog.DifferOptionsTest",
+    deps = [
+        "//src/main/java/ca/jinchun/execlog:differ",
+        "@maven//:com_google_truth_truth",
+        "@maven//:junit_junit",
+    ],
+)

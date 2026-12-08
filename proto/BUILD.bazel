@@ -1,0 +1,19 @@
+# spawn.proto is a copy of src/main/protobuf/spawn.proto from
+# https://github.com/bazelbuild/bazel at commit 475305611a (Bazel 9.3).
+load("@protobuf//bazel:java_proto_library.bzl", "java_proto_library")
+load("@protobuf//bazel:proto_library.bzl", "proto_library")
+
+proto_library(
+    name = "spawn_proto",
+    srcs = ["spawn.proto"],
+    deps = [
+        "@protobuf//:duration_proto",
+        "@protobuf//:timestamp_proto",
+    ],
+)
+
+java_proto_library(
+    name = "spawn_java_proto",
+    visibility = ["//src:__subpackages__"],
+    deps = [":spawn_proto"],
+)

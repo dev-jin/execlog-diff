@@ -1,0 +1,8 @@
+# Consumes execlog_diff as a module, the way a user would. Used by the BCR presubmit.
+module(name = "execlog_diff_smoke")
+
+bazel_dep(name = "execlog_diff", version = "0.0.0")
+local_path_override(
+    module_name = "execlog_diff",
+    path = "../..",
+)

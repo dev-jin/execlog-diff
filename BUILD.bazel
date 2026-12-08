@@ -1,0 +1,10 @@
+load("@rules_java//java:java_binary.bzl", "java_binary")
+
+java_binary(
+    name = "differ",
+    # zstd-jni loads a native library.
+    jvm_flags = ["--enable-native-access=ALL-UNNAMED"],
+    main_class = "ca.jinchun.execlog.ExecLogDiffer",
+    visibility = ["//visibility:public"],
+    runtime_deps = ["//src/main/java/ca/jinchun/execlog:differ"],
+)

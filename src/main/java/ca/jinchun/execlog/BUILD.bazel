@@ -1,0 +1,14 @@
+load("@rules_java//java:java_library.bzl", "java_library")
+
+java_library(
+    name = "differ",
+    srcs = glob(["*.java"]),
+    visibility = ["//visibility:public"],
+    deps = [
+        "//proto:spawn_java_proto",
+        "@maven//:com_github_luben_zstd_jni",
+        "@maven//:com_google_code_findbugs_jsr305",
+        "@maven//:com_google_guava_guava",
+        "@protobuf//java/core",
+    ],
+)

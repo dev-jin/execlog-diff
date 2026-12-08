@@ -1,0 +1,13 @@
+{
+  "homepage": "https://github.com/dev-jin/execlog-diff",
+  "maintainers": [
+    {
+      "name": "Jin Chun",
+      "email": "developer@jinchun.ca",
+      "github": "dev-jin"
+    }
+  ],
+  "repository": ["github:dev-jin/execlog-diff"],
+  "versions": [],
+  "yanked_versions": {}
+}

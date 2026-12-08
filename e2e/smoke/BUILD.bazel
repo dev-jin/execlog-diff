@@ -1,0 +1,4 @@
+alias(
+    name = "differ",
+    actual = "@execlog_diff//:differ",
+)

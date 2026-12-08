@@ -1,0 +1,25 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: bazel-contrib/setup-bazel@0.15.0
+        with:
+          bazelisk-cache: true
+          repository-cache: true
+      - run: bazel test //...
+      - run: bazel build //:differ_deploy.jar
+      - run: cp bazel-bin/differ_deploy.jar "execlog-diff-${GITHUB_REF_NAME#v}.jar"
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: execlog-diff-*.jar
+          generate_release_notes: true

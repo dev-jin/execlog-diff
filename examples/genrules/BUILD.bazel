@@ -1,0 +1,47 @@
+# A tiny build for scripts/integration_test.sh. Editing a.txt between two
+# builds affects a, b and c; stamp is nondeterministic and affects e; d is
+# unchanged.
+
+genrule(
+    name = "a",
+    srcs = ["a.txt"],
+    outs = ["a.out"],
+    cmd = "cp $< $@",
+)
+
+genrule(
+    name = "b",
+    srcs = [
+        "a.out",
+        "b.txt",
+    ],
+    outs = ["b.out"],
+    cmd = "cat $(SRCS) > $@",
+)
+
+genrule(
+    name = "c",
+    srcs = ["b.out"],
+    outs = ["c.out"],
+    cmd = "cp $< $@",
+)
+
+genrule(
+    name = "d",
+    srcs = ["d.txt"],
+    outs = ["d.out"],
+    cmd = "cp $< $@",
+)
+
+genrule(
+    name = "stamp",
+    outs = ["stamp.out"],
+    cmd = "echo $$RANDOM > $@",
+)
+
+genrule(
+    name = "e",
+    srcs = ["stamp.out"],
+    outs = ["e.out"],
+    cmd = "cp $< $@",
+)
