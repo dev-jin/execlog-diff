@@ -51,7 +51,7 @@ java -jar execlog-diff.jar /tmp/before.log /tmp/after.log
 `MODULE.bazel`:
 
 ```python
-bazel_dep(name = "execlog_diff", version = "0.1.0", dev_dependency = True)
+bazel_dep(name = "execlog_diff", version = "1.0.0", dev_dependency = True)
 ```
 
 and run:
