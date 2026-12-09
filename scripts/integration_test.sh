@@ -14,23 +14,26 @@ jar=${2:?usage: $0 BAZEL DIFFER_JAR}
 java=${JAVA:-java}
 
 root=$(cd "$(dirname "$0")/.." && pwd)
-jar=$(cd "$(dirname "$jar")" && pwd)/$(basename "$jar")
 work=$(mktemp -d)
+# The example gets its own output base: a shared one (as some CI setups
+# configure) would make `bazel clean` below wipe the differ's own build output.
+run_bazel() { "$bazel" --output_base="$work/output_base" "$@"; }
 cleanup() {
-  (cd "$work/ws" && "$bazel" shutdown >/dev/null 2>&1) || true
+  (cd "$work/ws" && run_bazel shutdown >/dev/null 2>&1) || true
   rm -rf "$work"
 }
 trap cleanup EXIT
 
+cp "$jar" "$work/differ.jar"
 cp -R "$root/examples/genrules/." "$work/ws"
 cd "$work/ws"
 
-"$bazel" build --execution_log_compact_file="$work/before.log" //...
-"$bazel" clean
+run_bazel build --execution_log_compact_file="$work/before.log" //...
+run_bazel clean
 echo changed > a.txt
-"$bazel" build --execution_log_compact_file="$work/after.log" //...
+run_bazel build --execution_log_compact_file="$work/after.log" //...
 
-report=$("$java" -jar "$jar" "$work/before.log" "$work/after.log")
+report=$("$java" -jar "$work/differ.jar" "$work/before.log" "$work/after.log")
 echo "$report"
 
 expect() {
