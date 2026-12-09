@@ -6,9 +6,9 @@ java_library(
     visibility = ["//visibility:public"],
     deps = [
         "//proto:spawn_java_proto",
-        "@maven//:com_github_luben_zstd_jni",
-        "@maven//:com_google_code_findbugs_jsr305",
-        "@maven//:com_google_guava_guava",
+        "@execlog_diff_maven//:com_github_luben_zstd_jni",
+        "@execlog_diff_maven//:com_google_code_findbugs_jsr305",
+        "@execlog_diff_maven//:com_google_guava_guava",
         "@protobuf//java/core",
     ],
 )

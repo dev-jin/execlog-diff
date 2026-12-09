@@ -25,7 +25,7 @@ java_test(
     test_class = "ca.jinchun.execlog.DifferOptionsTest",
     deps = [
         "//src/main/java/ca/jinchun/execlog:differ",
-        "@maven//:com_google_truth_truth",
-        "@maven//:junit_junit",
+        "@execlog_diff_maven//:com_google_truth_truth",
+        "@execlog_diff_maven//:junit_junit",
     ],
 )
