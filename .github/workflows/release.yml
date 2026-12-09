@@ -19,7 +19,14 @@ jobs:
       - run: bazel test //...
       - run: bazel build //:differ_deploy.jar
       - run: cp bazel-bin/differ_deploy.jar "execlog-diff-${GITHUB_REF_NAME#v}.jar"
+      # The Bazel Central Registry needs a source archive that never changes,
+      # which GitHub's generated tag archives don't guarantee.
+      - run: |
+          git archive --format=tar.gz --prefix="execlog-diff-${GITHUB_REF_NAME#v}/" \
+            -o "execlog-diff-${GITHUB_REF_NAME#v}.tar.gz" "$GITHUB_REF_NAME"
       - uses: softprops/action-gh-release@v2
         with:
-          files: execlog-diff-*.jar
+          files: |
+            execlog-diff-*.jar
+            execlog-diff-*.tar.gz
           generate_release_notes: true
