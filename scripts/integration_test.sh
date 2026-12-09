@@ -18,6 +18,9 @@ work=$(mktemp -d)
 # The example gets its own output base: a shared one (as some CI setups
 # configure) would make `bazel clean` below wipe the differ's own build output.
 run_bazel() { "$bazel" --output_base="$work/output_base" "$@"; }
+# Every action must run in both builds, so no cache may serve the second one:
+# a disk cache (again common on CI) would hand back the first build's outputs.
+build() { run_bazel build --disk_cache= --remote_cache= "$@"; }
 cleanup() {
   (cd "$work/ws" && run_bazel shutdown >/dev/null 2>&1) || true
   rm -rf "$work"
@@ -28,10 +31,10 @@ cp "$jar" "$work/differ.jar"
 cp -R "$root/examples/genrules/." "$work/ws"
 cd "$work/ws"
 
-run_bazel build --execution_log_compact_file="$work/before.log" //...
+build --execution_log_compact_file="$work/before.log" //...
 run_bazel clean
 echo changed > a.txt
-run_bazel build --execution_log_compact_file="$work/after.log" //...
+build --execution_log_compact_file="$work/after.log" //...
 
 report=$("$java" -jar "$work/differ.jar" "$work/before.log" "$work/after.log")
 echo "$report"
