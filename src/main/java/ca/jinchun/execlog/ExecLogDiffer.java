@@ -11,6 +11,7 @@ import ca.jinchun.execlog.CompactExecLog.SpawnInfo;
 import com.google.devtools.build.lib.exec.Protos.EnvironmentVariable;
 import com.google.devtools.build.lib.exec.Protos.ExecLogEntry;
 import com.google.devtools.build.lib.exec.Protos.Platform;
+import com.google.protobuf.Duration;
 import java.io.BufferedWriter;
 import java.io.IOException;
 import java.io.OutputStreamWriter;
@@ -66,33 +67,162 @@ public final class ExecLogDiffer {
   }
 
   /** A difference between the logs that isn't a consequence of a difference in another spawn. */
-  record Cause(Kind kind, String description) {}
+  static final class Cause {
+    private final Kind kind;
+    private final String description;
 
-  /**
-   * The effect of a cause.
-   *
-   * @param spawns the number of matched spawns that differ because of the cause, either directly or
-   *     through their inputs
-   * @param millis the total time these spawns took in the second log
-   * @param firstSpawn the first of these spawns in the second log
-   */
-  record CauseStats(Cause cause, int spawns, long millis, String firstSpawn) {}
+    Cause(Kind kind, String description) {
+      this.kind = kind;
+      this.description = description;
+    }
 
-  /**
-   * The result of comparing two logs.
-   *
-   * @param identical the number of matched spawns that are the same in both logs
-   * @param different the number of matched spawns that differ
-   * @param causes the causes for the differing spawns, most consequential first
-   */
-  record Result(
-      int spawnsBefore,
-      int spawnsAfter,
-      int identical,
-      int different,
-      int onlyBefore,
-      int onlyAfter,
-      ImmutableList<CauseStats> causes) {}
+    Kind kind() {
+      return kind;
+    }
+
+    String description() {
+      return description;
+    }
+
+    @Override
+    public boolean equals(Object o) {
+      if (!(o instanceof Cause)) {
+        return false;
+      }
+      Cause that = (Cause) o;
+      return kind == that.kind && description.equals(that.description);
+    }
+
+    @Override
+    public int hashCode() {
+      return Objects.hash(kind, description);
+    }
+
+    @Override
+    public String toString() {
+      return kind.label + ": " + description;
+    }
+  }
+
+  /** The effect of a cause. */
+  static final class CauseStats {
+    private final Cause cause;
+    private final int spawns;
+    private final long millis;
+    private final String firstSpawn;
+
+    /**
+     * @param spawns the number of matched spawns that differ because of the cause, either directly
+     *     or through their inputs
+     * @param millis the total time these spawns took in the second log
+     * @param firstSpawn the first of these spawns in the second log
+     */
+    CauseStats(Cause cause, int spawns, long millis, String firstSpawn) {
+      this.cause = cause;
+      this.spawns = spawns;
+      this.millis = millis;
+      this.firstSpawn = firstSpawn;
+    }
+
+    Cause cause() {
+      return cause;
+    }
+
+    int spawns() {
+      return spawns;
+    }
+
+    long millis() {
+      return millis;
+    }
+
+    String firstSpawn() {
+      return firstSpawn;
+    }
+
+    @Override
+    public boolean equals(Object o) {
+      if (!(o instanceof CauseStats)) {
+        return false;
+      }
+      CauseStats that = (CauseStats) o;
+      return cause.equals(that.cause)
+          && spawns == that.spawns
+          && millis == that.millis
+          && Objects.equals(firstSpawn, that.firstSpawn);
+    }
+
+    @Override
+    public int hashCode() {
+      return Objects.hash(cause, spawns, millis, firstSpawn);
+    }
+
+    @Override
+    public String toString() {
+      return cause + " (" + spawns + " spawns, " + millis + " ms, first: " + firstSpawn + ")";
+    }
+  }
+
+  /** The result of comparing two logs. */
+  static final class Result {
+    private final int spawnsBefore;
+    private final int spawnsAfter;
+    private final int identical;
+    private final int different;
+    private final int onlyBefore;
+    private final int onlyAfter;
+    private final ImmutableList<CauseStats> causes;
+
+    /**
+     * @param identical the number of matched spawns that are the same in both logs
+     * @param different the number of matched spawns that differ
+     * @param causes the causes for the differing spawns, most consequential first
+     */
+    Result(
+        int spawnsBefore,
+        int spawnsAfter,
+        int identical,
+        int different,
+        int onlyBefore,
+        int onlyAfter,
+        ImmutableList<CauseStats> causes) {
+      this.spawnsBefore = spawnsBefore;
+      this.spawnsAfter = spawnsAfter;
+      this.identical = identical;
+      this.different = different;
+      this.onlyBefore = onlyBefore;
+      this.onlyAfter = onlyAfter;
+      this.causes = causes;
+    }
+
+    int spawnsBefore() {
+      return spawnsBefore;
+    }
+
+    int spawnsAfter() {
+      return spawnsAfter;
+    }
+
+    int identical() {
+      return identical;
+    }
+
+    int different() {
+      return different;
+    }
+
+    int onlyBefore() {
+      return onlyBefore;
+    }
+
+    int onlyAfter() {
+      return onlyAfter;
+    }
+
+    ImmutableList<CauseStats> causes() {
+      return causes;
+    }
+  }
 
   static Result diff(CompactExecLog before, CompactExecLog after) throws IOException {
     return new Differ(before, after).run();
@@ -231,7 +361,7 @@ public final class ExecLogDiffer {
             id(
                 new Cause(
                     Kind.TIMEOUT,
-                    "%d ms -> %d ms".formatted(a.getTimeoutMillis(), b.getTimeoutMillis()))));
+                    a.getTimeoutMillis() + " ms -> " + b.getTimeoutMillis() + " ms")));
       }
       if (!pathHash(before, a.getInputSetId()).equals(pathHash(after, b.getInputSetId()))) {
         // Input sets aren't canonical, so the hashes may differ even though the paths don't.
@@ -253,8 +383,7 @@ public final class ExecLogDiffer {
         String valueBefore = a.get(name);
         String valueAfter = b.get(name);
         if (!Objects.equals(valueBefore, valueAfter)) {
-          String description =
-              "%s: %s -> %s".formatted(name, quote(valueBefore), quote(valueAfter));
+          String description = name + ": " + quote(valueBefore) + " -> " + quote(valueAfter);
           causes.set(id(new Cause(kind, description)));
         }
       }
@@ -364,12 +493,15 @@ public final class ExecLogDiffer {
       TreeMap<String, String> outputs = new TreeMap<>();
       for (ExecLogEntry.Output output : spawn.getOutputsList()) {
         switch (output.getTypeCase()) {
-          case OUTPUT_ID -> {
+          case OUTPUT_ID:
             Node node = log.node(output.getOutputId());
             outputs.put(node.path, node.digest);
-          }
-          case INVALID_OUTPUT_PATH -> outputs.put(output.getInvalidOutputPath(), "(missing)");
-          default -> {}
+            break;
+          case INVALID_OUTPUT_PATH:
+            outputs.put(output.getInvalidOutputPath(), "(missing)");
+            break;
+          default:
+            break;
         }
       }
       return outputs;
@@ -392,7 +524,7 @@ public final class ExecLogDiffer {
     }
 
     private static long toMillis(ExecLogEntry.Spawn spawn) {
-      var totalTime = spawn.getMetrics().getTotalTime();
+      Duration totalTime = spawn.getMetrics().getTotalTime();
       return totalTime.getSeconds() * 1000 + totalTime.getNanos() / 1_000_000;
     }
 
@@ -408,10 +540,9 @@ public final class ExecLogDiffer {
           && a.get(a.size() - 1 - suffix).equals(b.get(b.size() - 1 - suffix))) {
         suffix++;
       }
-      return "%s -> %s"
-          .formatted(
-              abbreviate(a.subList(prefix, a.size() - suffix)),
-              abbreviate(b.subList(prefix, b.size() - suffix)));
+      return abbreviate(a.subList(prefix, a.size() - suffix))
+          + " -> "
+          + abbreviate(b.subList(prefix, b.size() - suffix));
     }
 
     private static String abbreviate(List<String> args) {
@@ -427,10 +558,10 @@ public final class ExecLogDiffer {
     private static String describeInputs(List<String> added, List<String> removed) {
       ArrayList<String> parts = new ArrayList<>();
       if (!added.isEmpty()) {
-        parts.add("%d added (%s)".formatted(added.size(), sample(added)));
+        parts.add(added.size() + " added (" + sample(added) + ")");
       }
       if (!removed.isEmpty()) {
-        parts.add("%d removed (%s)".formatted(removed.size(), sample(removed)));
+        parts.add(removed.size() + " removed (" + sample(removed) + ")");
       }
       return String.join(", ", parts);
     }
@@ -480,12 +611,12 @@ public final class ExecLogDiffer {
   private static String formatDuration(long millis) {
     long seconds = millis / 1000;
     if (seconds >= 3600) {
-      return "%dh%02dm".formatted(seconds / 3600, seconds % 3600 / 60);
+      return String.format("%dh%02dm", seconds / 3600, seconds % 3600 / 60);
     }
     if (seconds >= 60) {
-      return "%dm%02ds".formatted(seconds / 60, seconds % 60);
+      return String.format("%dm%02ds", seconds / 60, seconds % 60);
     }
-    return "%d.%03ds".formatted(seconds, millis % 1000);
+    return String.format("%d.%03ds", seconds, millis % 1000);
   }
 
   public static void main(String[] args) throws Exception {

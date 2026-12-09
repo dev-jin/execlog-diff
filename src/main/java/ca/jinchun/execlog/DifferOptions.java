@@ -6,24 +6,54 @@ import java.util.List;
 import javax.annotation.Nullable;
 
 /** The command line of the differ. */
-record DifferOptions(
-    ImmutableList<String> logPaths, @Nullable String outputPath, int maxCauses, boolean help) {
-
+final class DifferOptions {
   static final int DEFAULT_MAX_CAUSES = 20;
 
   static final String USAGE =
-      """
-      Usage: differ [OPTION]... BEFORE_LOG AFTER_LOG
+      "Usage: differ [OPTION]... BEFORE_LOG AFTER_LOG\n"
+          + "\n"
+          + "Compares two compact execution logs of the same build and reports why spawns in\n"
+          + "AFTER_LOG differ from their counterparts in BEFORE_LOG.\n"
+          + "\n"
+          + "Options:\n"
+          + "  --output_path=PATH  Write the report to PATH instead of standard output.\n"
+          + "  --max_causes=N      Print at most N causes. The default is 20; 0 prints all.\n"
+          + "  --log_path=PATH     Alternative to BEFORE_LOG and AFTER_LOG; must be given twice.\n"
+          + "  --help              Print this message and exit.\n";
 
-      Compares two compact execution logs of the same build and reports why spawns in
-      AFTER_LOG differ from their counterparts in BEFORE_LOG.
+  private final ImmutableList<String> logPaths;
+  @Nullable private final String outputPath;
+  private final int maxCauses;
+  private final boolean help;
 
-      Options:
-        --output_path=PATH  Write the report to PATH instead of standard output.
-        --max_causes=N      Print at most N causes. The default is 20; 0 prints all.
-        --log_path=PATH     Alternative to BEFORE_LOG and AFTER_LOG; must be given twice.
-        --help              Print this message and exit.
-      """;
+  private DifferOptions(
+      ImmutableList<String> logPaths, @Nullable String outputPath, int maxCauses, boolean help) {
+    this.logPaths = logPaths;
+    this.outputPath = outputPath;
+    this.maxCauses = maxCauses;
+    this.help = help;
+  }
+
+  /** The two logs to compare, in order. Empty if {@link #help()} is set. */
+  ImmutableList<String> logPaths() {
+    return logPaths;
+  }
+
+  /** Where to write the report, or null for standard output. */
+  @Nullable
+  String outputPath() {
+    return outputPath;
+  }
+
+  /** The number of causes to print, or 0 for all of them. */
+  int maxCauses() {
+    return maxCauses;
+  }
+
+  /** Whether to print the usage and exit. */
+  boolean help() {
+    return help;
+  }
 
   /**
    * Parses a command line.
@@ -65,9 +95,13 @@ record DifferOptions(
       }
 
       switch (name) {
-        case "--log_path" -> logPaths.add(value);
-        case "--output_path" -> outputPath = value;
-        case "--max_causes" -> {
+        case "--log_path":
+          logPaths.add(value);
+          break;
+        case "--output_path":
+          outputPath = value;
+          break;
+        case "--max_causes":
           try {
             maxCauses = Integer.parseInt(value);
           } catch (NumberFormatException e) {
@@ -77,8 +111,9 @@ record DifferOptions(
           if (maxCauses < 0) {
             throw new IllegalArgumentException("--max_causes must not be negative.");
           }
-        }
-        default -> throw new IllegalArgumentException("Unknown option " + name + ".");
+          break;
+        default:
+          throw new IllegalArgumentException("Unknown option " + name + ".");
       }
     }
 

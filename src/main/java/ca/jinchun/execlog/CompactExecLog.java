@@ -95,8 +95,7 @@ final class CompactExecLog {
       in.reset();
       if (!Arrays.equals(magic, ZSTD_MAGIC)) {
         throw new IOException(
-            "%s is not an execution log in the compact format (--execution_log_compact_file)"
-                .formatted(path));
+            path + " is not an execution log in the compact format (--execution_log_compact_file)");
       }
       return read(in);
     }
@@ -119,7 +118,7 @@ final class CompactExecLog {
   Node node(int id) throws IOException {
     Node node = id > 0 && id < nodes.size() ? nodes.get(id) : null;
     if (node == null) {
-      throw new IOException("referenced entry %d is missing".formatted(id));
+      throw new IOException("referenced entry " + id + " is missing");
     }
     return node;
   }
@@ -199,25 +198,39 @@ final class CompactExecLog {
       while ((entry = ExecLogEntry.parseDelimitedFrom(in)) != null) {
         int id = entry.getId();
         switch (entry.getTypeCase()) {
-          case INVOCATION -> {}
-          case FILE -> addLeaf(id, entry.getFile().getPath(), digest(entry.getFile()));
-          case DIRECTORY -> addDirectory(id, entry.getDirectory());
-          case UNRESOLVED_SYMLINK ->
-              addLeaf(
-                  id,
-                  entry.getUnresolvedSymlink().getPath(),
-                  "-> " + entry.getUnresolvedSymlink().getTargetPath());
-          case INPUT_SET -> addInputSet(id, entry.getInputSet());
-          case SYMLINK_ENTRY_SET -> addSymlinkEntrySet(id, entry.getSymlinkEntrySet());
-          case RUNFILES_TREE -> addRunfilesTree(id, entry.getRunfilesTree());
-          case SPAWN -> addSpawn(entry.getSpawn());
-          case SYMLINK_ACTION ->
-              log.symlinkActions.put(
-                  entry.getSymlinkAction().getOutputPath(),
-                  entry.getSymlinkAction().getInputPath());
-          default ->
-              throw new IOException(
-                  "unknown entry type %d".formatted(entry.getTypeCase().getNumber()));
+          case INVOCATION:
+            break;
+          case FILE:
+            addLeaf(id, entry.getFile().getPath(), digest(entry.getFile()));
+            break;
+          case DIRECTORY:
+            addDirectory(id, entry.getDirectory());
+            break;
+          case UNRESOLVED_SYMLINK:
+            addLeaf(
+                id,
+                entry.getUnresolvedSymlink().getPath(),
+                "-> " + entry.getUnresolvedSymlink().getTargetPath());
+            break;
+          case INPUT_SET:
+            addInputSet(id, entry.getInputSet());
+            break;
+          case SYMLINK_ENTRY_SET:
+            addSymlinkEntrySet(id, entry.getSymlinkEntrySet());
+            break;
+          case RUNFILES_TREE:
+            addRunfilesTree(id, entry.getRunfilesTree());
+            break;
+          case SPAWN:
+            addSpawn(entry.getSpawn());
+            break;
+          case SYMLINK_ACTION:
+            log.symlinkActions.put(
+                entry.getSymlinkAction().getOutputPath(),
+                entry.getSymlinkAction().getInputPath());
+            break;
+          default:
+            throw new IOException("unknown entry type " + entry.getTypeCase().getNumber());
         }
       }
     }
@@ -320,7 +333,7 @@ final class CompactExecLog {
       // Bazel emits consecutive non-zero IDs.
       if (id != log.nodes.size()) {
         throw new IOException(
-            "ids must be consecutive, got %d after %d".formatted(id, log.nodes.size() - 1));
+            "ids must be consecutive, got " + id + " after " + (log.nodes.size() - 1));
       }
       log.nodes.add(node);
       contentHashes.add(contentHash);
@@ -330,22 +343,21 @@ final class CompactExecLog {
       int index = log.spawns.size();
       String firstOutput = null;
       for (ExecLogEntry.Output output : spawn.getOutputsList()) {
-        String path =
-            switch (output.getTypeCase()) {
-              case OUTPUT_ID -> {
-                String outputPath = log.node(output.getOutputId()).path;
-                if (outputPath == null) {
-                  throw new IOException(
-                      "entry %d is not an output".formatted(output.getOutputId()));
-                }
-                log.producers.put(outputPath, index);
-                yield outputPath;
-              }
-              case INVALID_OUTPUT_PATH -> output.getInvalidOutputPath();
-              default ->
-                  throw new IOException(
-                      "unknown output type %d".formatted(output.getTypeCase().getNumber()));
-            };
+        String path;
+        switch (output.getTypeCase()) {
+          case OUTPUT_ID:
+            path = log.node(output.getOutputId()).path;
+            if (path == null) {
+              throw new IOException("entry " + output.getOutputId() + " is not an output");
+            }
+            log.producers.put(path, index);
+            break;
+          case INVALID_OUTPUT_PATH:
+            path = output.getInvalidOutputPath();
+            break;
+          default:
+            throw new IOException("unknown output type " + output.getTypeCase().getNumber());
+        }
         if (firstOutput == null || path.compareTo(firstOutput) < 0) {
           firstOutput = path;
         }

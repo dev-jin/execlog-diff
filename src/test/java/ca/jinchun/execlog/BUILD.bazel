@@ -4,16 +4,14 @@ java_test(
     name = "ExecLogDifferTest",
     size = "small",
     srcs = ["ExecLogDifferTest.java"],
-    # zstd-jni loads a native library.
-    jvm_flags = ["--enable-native-access=ALL-UNNAMED"],
     test_class = "ca.jinchun.execlog.ExecLogDifferTest",
     deps = [
         "//proto:spawn_java_proto",
         "//src/main/java/ca/jinchun/execlog:differ",
-        "@maven//:com_github_luben_zstd_jni",
-        "@maven//:com_google_guava_guava",
-        "@maven//:com_google_truth_truth",
-        "@maven//:junit_junit",
+        "@execlog_diff_maven//:com_github_luben_zstd_jni",
+        "@execlog_diff_maven//:com_google_guava_guava",
+        "@execlog_diff_maven//:com_google_truth_truth",
+        "@execlog_diff_maven//:junit_junit",
         "@protobuf//java/core",
     ],
 )

@@ -431,7 +431,7 @@ public final class ExecLogDifferTest {
 
     ExecLogDiffer.print(result, new PrintWriter(out, true), /* maxCauses= */ 0);
 
-    List<String> lines = out.toString().lines().toList();
+    List<String> lines = java.util.Arrays.asList(out.toString().split("\\R"));
     assertThat(lines)
         .containsExactly(
             "Spawns: 2 before, 2 after",

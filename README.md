@@ -40,7 +40,7 @@ bazel build //... --execution_log_compact_file=/tmp/after.log
 
 Then compare the logs in one of two ways.
 
-**Release jar**, needs Java 21 or newer:
+**Release jar**, needs Java 11 or newer:
 
 ```sh
 java -jar execlog-diff.jar /tmp/before.log /tmp/after.log
